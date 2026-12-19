@@ -1,11 +1,11 @@
 #include <Arduino.h>
 #include <ESPmDNS.h>
+#include <LittleFS.h>
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
 
 #include "moisture.h"
-#include "pages.h"
 
 namespace {
 constexpr uint8_t SOIL_SENSOR_PIN = GPIO_NUM_4;
@@ -33,6 +33,7 @@ Credentials pendingCredentials{};
 ConnectionState state = ConnectionState::Setup;
 DeferredAction deferredAction = DeferredAction::None;
 bool storageReady = false;
+bool pageStorageReady = false;
 bool hasSavedCredentials = false;
 bool savePending = false;
 bool apActive = false;
@@ -71,6 +72,24 @@ void sendJson(int code, const String& body) {
 
 void sendError(int code, const String& message) {
   sendJson(code, "{\"error\":" + jsonString(message) + "}");
+}
+
+void sendPage(const char* path) {
+  if (!pageStorageReady) {
+    server.send(503, "text/plain", "HTML storage is unavailable. Restart Rootlet.");
+    return;
+  }
+
+  File page = LittleFS.open(path, "r");
+  if (!page) {
+    Serial.printf("Error: could not open HTML page %s.\n", path);
+    server.send(500, "text/plain", "HTML page is unavailable. Re-upload the Rootlet filesystem image.");
+    return;
+  }
+
+  server.sendHeader("Cache-Control", "no-store");
+  server.streamFile(page, "text/html; charset=utf-8");
+  page.close();
 }
 
 bool onSetupNetwork() {
@@ -215,9 +234,9 @@ bool validPassword(const String& password) {
 void setupRoutes() {
   server.on("/", HTTP_GET, [] {
     if (onSetupNetwork()) {
-      server.send_P(200, "text/html; charset=utf-8", SETUP_PAGE);
+      sendPage("/setup.html");
     } else if (state == ConnectionState::Connected) {
-      server.send_P(200, "text/html; charset=utf-8", MOISTURE_PAGE);
+      sendPage("/moisture.html");
     } else {
       server.send(503, "text/plain", "Rootlet is not connected.");
     }
@@ -368,6 +387,11 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(false);
+
+  pageStorageReady = LittleFS.begin();
+  if (!pageStorageReady) {
+    Serial.println("Error: could not mount HTML storage. Re-upload the Rootlet filesystem image.");
+  }
 
   storageReady = preferences.begin("rootlet", false);
   if (!storageReady) {

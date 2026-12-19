@@ -4,10 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const pages = fs.readFileSync(path.join(__dirname, '..', 'include', 'pages.h'), 'utf8');
-
 function createPage(name, fetch) {
-  const html = pages.match(new RegExp(`const char ${name}\\[\\] PROGMEM = R"HTML\\(([\\s\\S]*?)\\)HTML";`))[1];
+  const html = fs.readFileSync(path.join(__dirname, '..', 'data', `${name}.html`), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements = new Map();
   for (const match of html.matchAll(/id="([^"]+)"/g)) {
@@ -55,7 +53,7 @@ test('setup scans, handles connection failure, and hands off the home IP', async
     if (url === '/api/connect' || url === '/api/finish') return response({});
     throw new Error('Unexpected request: ' + url);
   };
-  const { elements, intervals } = createPage('SETUP_PAGE', fetch);
+  const { elements, intervals } = createPage('setup', fetch);
   await settle();
   const network = elements.get('network');
   assert.equal(network.children[0].value, '<img src=x>');
@@ -93,7 +91,7 @@ test('moisture page displays readings and stops polling after reset', async () =
     if (url === '/api/reset') return response({ ok: true });
     throw new Error('Unexpected request: ' + url);
   };
-  const { elements, intervals } = createPage('MOISTURE_PAGE', fetch);
+  const { elements, intervals } = createPage('moisture', fetch);
   await settle();
   assert.equal(elements.get('moisture').textContent, '50%');
   assert.equal(elements.get('raw').textContent, 'Raw ADC reading: 2250');
@@ -113,7 +111,7 @@ test('setup keeps a connection error visible during status polling', async () =>
     if (url === '/api/connect') return response({ error: 'Invalid Wi-Fi password.' }, false);
     throw new Error('Unexpected request: ' + url);
   };
-  const { elements, intervals } = createPage('SETUP_PAGE', fetch);
+  const { elements, intervals } = createPage('setup', fetch);
   await settle();
   await elements.get('form').onsubmit({ preventDefault() {} });
   await intervals[0]();

@@ -23,15 +23,31 @@ These calibration points are specific to the sensor setup.
 ## Build and upload
 
 Install [PlatformIO](https://platformio.org/) and connect the board over USB.
-From the project directory, run:
+Rootlet uses a custom flash layout: a 1,984 KiB application partition and a
+2 MiB LittleFS partition for the HTML pages. The small remainder is reserved
+for the ESP32 bootloader, partition table, Wi-Fi credential storage, and PHY
+configuration.
+
+Build the firmware and filesystem images from the project directory:
 
 ```sh
 pio run
+pio run -t buildfs
+```
+
+Upload both images so the firmware's partition layout and stored pages stay in
+sync:
+
+```sh
 pio run -t upload
+pio run -t uploadfs
 pio device monitor
 ```
 
-The serial monitor is configured for **115200 baud**.
+The serial monitor is configured for **115200 baud**. A page-storage mount
+failure means the filesystem image needs to be uploaded again. Changing to this
+partition table repartitions flash, so previously saved Wi-Fi credentials may
+be erased on the first upload.
 
 ## Wi-Fi setup
 

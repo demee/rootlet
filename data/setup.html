@@ -1,6 +1,3 @@
-#pragma once
-
-const char SETUP_PAGE[] PROGMEM = R"HTML(
 <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta charset="utf-8"><title>Rootlet Wi-Fi setup</title>
 <style>
@@ -97,47 +94,3 @@ async function status() {
 }
 scan(); status(); setInterval(status, 2000);
 </script></body></html>
-)HTML";
-
-const char MOISTURE_PAGE[] PROGMEM = R"HTML(
-<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta charset="utf-8"><title>Rootlet moisture</title>
-<style>
-body{font:16px system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem;color:#25382b}
-strong{font-size:3rem}button{font:inherit;padding:.6rem;cursor:pointer}
-</style></head><body>
-<h1>Rootlet</h1><p>Soil moisture</p><p><strong id="moisture">--</strong></p>
-<p id="raw">Waiting for a reading...</p>
-<p>100% = wet (1500 or below); 0% = dry (3000 or above).</p>
-<p id="message" role="status"></p>
-<button id="reset" type="button">Reset Wi-Fi</button>
-<script>
-let resetting = false;
-async function update() {
-  if (resetting) return;
-  try {
-    const response = await fetch('/api/moisture', {cache:'no-store'});
-    if (!response.ok) throw new Error('Reading unavailable');
-    const data = await response.json();
-    if (resetting) return;
-    document.getElementById('moisture').textContent = data.percent + '%';
-    document.getElementById('raw').textContent = 'Raw ADC reading: ' + data.raw;
-    document.getElementById('message').textContent = '';
-  } catch (error) {
-    if (!resetting) document.getElementById('message').textContent = 'Cannot reach Rootlet. Check your connection.';
-  }
-}
-document.getElementById('reset').onclick = async () => {
-  if (!confirm('Forget the saved Wi-Fi and return to setup?')) return;
-  try {
-    const response = await fetch('/api/reset', {method:'POST'});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Reset failed');
-    resetting = true;
-    document.getElementById('reset').disabled = true;
-    document.getElementById('message').textContent = 'Wi-Fi reset. Connect to rootlet and open 192.168.4.1.';
-  } catch (error) { document.getElementById('message').textContent = error.message; }
-};
-update(); setInterval(update, 2000);
-</script></body></html>
-)HTML";
