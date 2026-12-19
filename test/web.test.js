@@ -11,6 +11,9 @@ function createPage(name, fetch) {
   for (const match of html.matchAll(/id="([^"]+)"/g)) {
     elements.set(match[1], {
       value: '', textContent: '', disabled: false, hidden: false, children: [],
+      attributes: {}, properties: {},
+      style: { setProperty(name, value) { this.properties[name] = value; }, properties: {} },
+      setAttribute(name, value) { this.attributes[name] = value; },
       appendChild(child) { this.children.push(child); },
       replaceChildren() { this.children = []; },
     });
@@ -95,6 +98,8 @@ test('moisture page displays readings and stops polling after reset', async () =
   await settle();
   assert.equal(elements.get('moisture').textContent, '50%');
   assert.equal(elements.get('raw').textContent, 'Raw ADC reading: 2250');
+  assert.equal(elements.get('view').attributes['data-state'], 'good');
+  assert.equal(elements.get('stateText').textContent, 'Healthy');
   await elements.get('reset').onclick();
   assert.match(elements.get('message').textContent, /192\.168\.4\.1/);
   assert.equal(elements.get('reset').disabled, true);

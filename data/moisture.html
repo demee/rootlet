@@ -1,16 +1,134 @@
 <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta charset="utf-8"><title>Rootlet moisture</title>
+<meta charset="utf-8"><meta name="theme-color" content="#1f3d2b"><title>Rootlet moisture</title>
 <style>
-body{font:16px system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem;color:#25382b}
-strong{font-size:3rem}button{font:inherit;padding:.6rem;cursor:pointer}
+:root{--forest:#1f3d2b;--leaf:#2f6b43;--sage:#dfe9dc;--cream:#f7f5ec;--soil:#6b4a33;--water:#3b8fb5;--muted:#5b6f60;--line:#cfdccb}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--forest);
+background:linear-gradient(180deg,#eef4e8 0%,var(--cream) 55%,#efe6d3 100%) fixed}
+h1,.value{font-family:"Iowan Old Style",Georgia,"Times New Roman",serif}
+.sprite{position:absolute;width:0;height:0}
+.bg{position:fixed;z-index:-1;pointer-events:none;color:var(--leaf)}
+.fa{left:-30px;bottom:-30px;width:clamp(170px,28vw,360px);opacity:.16;transform:rotate(18deg)}
+.fb{right:-30px;top:-20px;width:clamp(150px,24vw,320px);opacity:.12;transform:rotate(-155deg)}
+.fc{right:6%;bottom:60px;width:clamp(80px,12vw,150px);opacity:.1;transform:rotate(-25deg)}
+.soil{left:0;bottom:0;width:100%;height:90px;color:var(--soil)}
+.icon{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{max-width:34rem;margin:1.5rem auto 5rem;padding:1.5rem;background:rgba(255,255,255,.86);border:1px solid var(--line);
+border-radius:24px;box-shadow:0 18px 40px -22px rgba(31,61,43,.45);backdrop-filter:blur(4px)}
+@media(max-width:36rem){.card{margin:0;border-radius:0 0 24px 24px;border-top:0}}
+.brand{display:flex;align-items:center;gap:.8rem}
+.logo{display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:14px;background:var(--leaf);color:#fff}
+.logo .icon{width:1.7rem;height:1.7rem}
+h1{margin:0;font-size:1.7rem;line-height:1.1;letter-spacing:.01em}
+.tag{margin:0;color:var(--muted);font-size:.9rem}
+.hero{display:flex;align-items:center;gap:1rem;margin:1.2rem 0 .5rem}
+.plant{flex:0 0 46%;max-width:210px;height:auto;overflow:visible}
+.reading{flex:1;text-align:center}
+.label{margin:0;color:var(--muted);font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.value{margin:.1rem 0 .5rem;font-size:3.6rem;line-height:1}
+.value strong{font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .8rem;border-radius:999px;font-size:.85rem;font-weight:600;
+background:var(--sage);color:var(--forest);transition:background .4s,color .4s}
+.gauge{position:relative;height:14px;margin:1.2rem 0 .3rem;border-radius:999px;background:linear-gradient(90deg,#e8d9ae,#cfe3c6 50%,#a9d0e6);
+box-shadow:inset 0 1px 3px rgba(31,61,43,.25)}
+.gauge span{position:absolute;top:-4px;left:calc(var(--p)*1%);width:22px;height:22px;margin-left:-11px;border-radius:50%;
+background:#fff;border:4px solid var(--leaf);box-shadow:0 2px 6px rgba(31,61,43,.3);transition:left .8s ease,border-color .4s}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+#raw{margin:1rem 0 .2rem;font-variant-numeric:tabular-nums}
+.note{margin:0;color:var(--muted);font-size:.9rem}
+#message{margin:1rem 0 0;padding:.7rem .9rem;border-radius:12px;background:#fbefd9;color:#6a4a10;white-space:pre-wrap}
+#message:empty{display:none}
+.actions{margin-top:1.5rem;padding-top:1.2rem;border-top:1px dashed var(--line);display:flex;justify-content:flex-end}
+button{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-weight:600;padding:.6rem 1.1rem;border-radius:999px;
+border:2px solid #a3433a;background:transparent;color:#8d352d;cursor:pointer;transition:background .2s,color .2s}
+button:hover:not(:disabled){background:#a3433a;color:#fff}
+button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.leafc{fill:var(--lc);transition:fill .6s}
+.rib{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:1.5;stroke-linecap:round}
+.l-left{transform-origin:100px 130px;transform:rotate(calc((100 - var(--p)) / 100 * -42deg));transition:transform .8s ease}
+.l-right{transform-origin:100px 130px;transform:rotate(calc((100 - var(--p)) / 100 * 42deg));transition:transform .8s ease}
+.l-top{transform-origin:100px 66px;transform:rotate(calc((100 - var(--p)) / 100 * 22deg));transition:transform .8s ease}
+.soil-wet{opacity:calc(var(--p) / 100);transition:opacity .8s}
+#view{--p:50;--lc:#3f8a52}
+#view[data-state=waiting]{--lc:#7aa37f}
+#view[data-state=dry]{--lc:#b8a247}
+#view[data-state=dry] .chip{background:#f6e7c1;color:#6a4a10}
+#view[data-state=dry] .gauge span{border-color:#c49a2c}
+#view[data-state=good] .chip{background:#d3ebd6;color:#1f5a33}
+#view[data-state=wet]{--lc:#2f8576}
+#view[data-state=wet] .chip{background:#d6e9f3;color:#1f5b7a}
+#view[data-state=wet] .gauge span{border-color:var(--water)}
+.drop{opacity:0;transition:opacity .6s}
+#view[data-state=wet] .drop{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:26rem){.hero{flex-direction:column}.plant{flex-basis:auto;width:60%}}
 </style></head><body>
-<h1>Rootlet</h1><p>Soil moisture</p><p><strong id="moisture">--</strong></p>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+<path id="lf" d="M0 0C18-14 52-14 74 0C52 14 18 14 0 0Z"/>
+<symbol id="frond" viewBox="0 0 200 400"><path d="M100 400C96 300 108 160 100 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<g fill="currentColor">
+<use href="#lf" transform="translate(99 370) rotate(-38)"/><use href="#lf" transform="translate(99 370) rotate(-142)"/>
+<use href="#lf" transform="translate(101 325) rotate(-40) scale(.95)"/><use href="#lf" transform="translate(101 325) rotate(-140) scale(.95)"/>
+<use href="#lf" transform="translate(104 280) rotate(-42) scale(.88)"/><use href="#lf" transform="translate(104 280) rotate(-138) scale(.88)"/>
+<use href="#lf" transform="translate(106 235) rotate(-44) scale(.8)"/><use href="#lf" transform="translate(106 235) rotate(-136) scale(.8)"/>
+<use href="#lf" transform="translate(106 190) rotate(-46) scale(.7)"/><use href="#lf" transform="translate(106 190) rotate(-134) scale(.7)"/>
+<use href="#lf" transform="translate(105 145) rotate(-48) scale(.6)"/><use href="#lf" transform="translate(105 145) rotate(-132) scale(.6)"/>
+<use href="#lf" transform="translate(103 100) rotate(-50) scale(.5)"/><use href="#lf" transform="translate(103 100) rotate(-130) scale(.5)"/>
+<use href="#lf" transform="translate(101 60) rotate(-55) scale(.38)"/><use href="#lf" transform="translate(101 60) rotate(-125) scale(.38)"/>
+<use href="#lf" transform="translate(100 22) rotate(-90) scale(.35)"/></g></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 14C12 9 8 7 4 7c0 4 3 7 8 7z"/><path d="M12 11c0-4 3-7 8-7 0 4-3 7-8 7z"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3C8 8 5.5 11 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 11 16 8 12 3z"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></symbol>
+</defs></svg>
+<svg class="bg fa" viewBox="0 0 200 400" aria-hidden="true"><use href="#frond"/></svg>
+<svg class="bg fb" viewBox="0 0 200 400" aria-hidden="true"><use href="#frond"/></svg>
+<svg class="bg fc" viewBox="0 0 200 400" aria-hidden="true"><use href="#frond"/></svg>
+<svg class="bg soil" viewBox="0 0 1000 90" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 40C140 10 260 60 420 36S760 8 1000 44V90H0Z" fill="currentColor" fill-opacity=".14"/>
+<g fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke">
+<path d="M80 50C90 62 70 72 84 90" vector-effect="non-scaling-stroke"/><path d="M260 52C250 66 272 74 258 90" vector-effect="non-scaling-stroke"/>
+<path d="M520 44C532 60 510 70 524 90" vector-effect="non-scaling-stroke"/><path d="M760 36C750 54 774 66 758 90" vector-effect="non-scaling-stroke"/>
+<path d="M920 48C930 62 912 74 926 90" vector-effect="non-scaling-stroke"/></g></svg>
+<main class="card" id="view" data-state="waiting">
+<header class="brand"><span class="logo"><svg class="icon" aria-hidden="true"><use href="#i-sprout"/></svg></span>
+<div><h1>Rootlet</h1><p class="tag">Soil moisture monitor</p></div></header>
+<section class="hero">
+<svg class="plant" viewBox="0 0 200 230" role="img" aria-label="Illustration of a potted plant that droops when the soil is dry">
+<ellipse cx="100" cy="220" rx="62" ry="7" fill="#1f3d2b" fill-opacity=".12"/>
+<path d="M100 150C100 120 98 100 100 64" fill="none" stroke="#3b7a4d" stroke-width="6" stroke-linecap="round"/>
+<g class="l-left"><path class="leafc" d="M100 134C78 136 54 128 38 106C72 98 94 110 100 134Z"/><path class="rib" d="M98 132C80 124 60 116 44 108"/>
+<path class="leafc" d="M100 112C80 108 54 96 40 68C72 64 96 84 100 112Z"/><path class="rib" d="M98 110C80 98 62 86 46 72"/></g>
+<g class="l-right"><path class="leafc" d="M100 124C122 126 146 118 162 96C128 88 106 100 100 124Z"/><path class="rib" d="M102 122C120 114 140 106 156 98"/>
+<path class="leafc" d="M100 100C120 96 148 84 160 56C128 52 104 72 100 100Z"/><path class="rib" d="M102 98C120 86 138 74 154 60"/></g>
+<g class="l-top"><path class="leafc" d="M100 68C84 54 86 30 100 12C114 30 116 54 100 68Z"/><path class="rib" d="M100 64V20"/></g>
+<path d="M52 158H148L138 208Q137 216 129 216H71Q63 216 62 208Z" fill="#b8693f"/>
+<path d="M62 192H138L136 204Q135 216 127 216H73Q65 216 64 204Z" fill="#000" fill-opacity=".08"/>
+<rect x="45" y="144" width="110" height="18" rx="7" fill="#cd7d4e"/>
+<ellipse cx="100" cy="146" rx="49" ry="7" fill="#a98a68"/>
+<ellipse class="soil-wet" cx="100" cy="146" rx="49" ry="7" fill="#4a3222"/>
+<g class="drop" fill="#3b8fb5" fill-opacity=".85"><path d="M30 150c-5 7-8 10-8 14a8 8 0 0 0 16 0c0-4-3-7-8-14z"/><path d="M172 124c-4 6-6 8-6 11a6 6 0 0 0 12 0c0-3-2-5-6-11z"/></g>
+</svg>
+<div class="reading"><p class="label">Soil moisture</p><p class="value"><strong id="moisture">--</strong></p>
+<span class="chip" id="state"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg><span id="stateText">Waiting</span></span></div>
+</section>
+<div class="gauge" aria-hidden="true"><span id="marker"></span></div>
+<div class="scale" aria-hidden="true"><span>Dry</span><span>Wet</span></div>
 <p id="raw">Waiting for a reading...</p>
-<p>100% = wet (1500 or below); 0% = dry (3000 or above).</p>
+<p class="note">100% = wet (1500 or below); 0% = dry (3000 or above).</p>
 <p id="message" role="status"></p>
-<button id="reset" type="button">Reset Wi-Fi</button>
+<div class="actions"><button id="reset" type="button"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>Reset Wi-Fi</button></div>
+</main>
 <script>
 let resetting = false;
+function show(percent) {
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  const state = p < 30 ? 'dry' : p > 70 ? 'wet' : 'good';
+  const view = document.getElementById('view');
+  view.style.setProperty('--p', p);
+  view.setAttribute('data-state', state);
+  document.getElementById('stateText').textContent = state === 'dry' ? 'Needs water' : state === 'wet' ? 'Very wet' : 'Healthy';
+}
 async function update() {
   if (resetting) return;
   try {
@@ -21,6 +139,7 @@ async function update() {
     document.getElementById('moisture').textContent = data.percent + '%';
     document.getElementById('raw').textContent = 'Raw ADC reading: ' + data.raw;
     document.getElementById('message').textContent = '';
+    show(data.percent);
   } catch (error) {
     if (!resetting) document.getElementById('message').textContent = 'Cannot reach Rootlet. Check your connection.';
   }
